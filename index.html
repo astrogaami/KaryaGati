@@ -402,12 +402,48 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
 .overlay.dock .rm-prev{border-radius:0}
 @media(max-width:420px){#remedy{padding:8px 3px}#remedy .rm-prev{padding:8px 0}}
 @media(max-width:760px){.rm-body{flex-direction:column}.rm-side{width:auto;max-height:none;border-right:none;border-bottom:1px solid var(--line)}.rm-prev{max-height:none;border-radius:0}}
+
+/* dense month cockpit: wide screens only, never print */
+@media screen and (min-width:900px){
+.head{padding:2px 10px;gap:2px 10px}
+.head .actions{gap:4px}
+.head .actions .btn,.head .actions .seg button{padding-left:7px;padding-right:7px}
+#mv{padding:3px 2px 24px}
+#mv-body{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:2px}
+#mv-body>*{flex:0 0 100%;min-width:0}
+#mv-body>#mv-kbar,#mv-body>#cal-forrow,#mv-body>#mv-adv:not([open]){flex:0 0 auto}
+#mv-kbar{order:1;margin:0}
+#cal-forrow{order:2;margin:0}
+#mv-adv{order:3;margin:0}
+#cal-runrow{order:4;margin:0;column-gap:10px}
+#cal-stale{order:5;margin:0}
+#cal-out{order:6}
+#cal-grid .mhead{margin:0}
+#cal-grid .mhead .bless-om{display:none}
+#cal-grid .cg{gap:2px}
+#cal-grid .cg .h{padding:0}
+#cal-grid .cg .c{min-height:0;gap:0;padding:1px 4px 2px;border-radius:6px}
+#cal-grid .cg .c.s{padding:.5px 3.5px 1.5px}
+#cal-grid .cg .c .ct{gap:5px;line-height:1.25}
+#cal-grid .cg .c .ct b{font-size:12.5px}
+#cal-grid .cg .c>.ct+.gs{position:absolute;left:24px;top:2px;font-size:10px;line-height:14px;margin:0;pointer-events:auto}
+#cal-grid .cg .c .ct .st{font-size:11px}
+#cal-grid .cg .c .ct .cp{margin-left:auto;padding:0 2px;font-size:10px}
+#cal-grid .cg .c .ct .st+.cp{margin-left:0}
+#cal-grid .cg .c .sl{line-height:1.28;margin:0}
+#cal-grid .cg .c .sl .g{height:13px;min-width:15px;font-size:9.5px}
+#cal-grid .cg .c small{line-height:1.2}
+#cal-grid .cg .c .sl.sx,#cal-grid .cg .c .sl.sx.nt{grid-template-columns:auto auto minmax(0,1fr);column-gap:3px}
+#cal-grid .cg .c .sl.sx .c0{margin:0}
+#cal-grid .cg .c .sl.sx .tx{font-size:11px}
+#cal-grid .cg .c .sl.sx.nt .tx{font-size:10.5px;letter-spacing:-.1px}
+}
 </style>
 </head>
 <body>
 <header><div class="head">
   <div class="brand"><span class="fist" title="Ready for action">&#x1F44C;</span>
-    <div class="btxt"><h1><span class="bA">Karya</span><span class="bH">Gati</span></h1><div class="cap bm" lang="sa" title="May Lakshmi-Narayana's grace bring success">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</div></div></div>
+    <div class="btxt"><h1><span class="bA">Karya</span><span class="bH">Gati</span> <button type="button" class="ib" aria-label="How to use KaryaGati, and why" title="How to use, and why" onclick="openModal('guide')">i</button></h1><div class="cap bm" lang="sa" title="May Lakshmi-Narayana's grace bring success">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</div></div></div>
   <div class="panch-in" id="panch-in"><span class="muted" style="font-size:12px">Load a chart to see the pa&ntilde;c&#257;&#7749;ga &amp; k&#257;lams.</span></div>
   <div class="actions">
     <span class="seg" id="tabs" role="group" aria-label="Tab"><button id="tb-day" class="on" onclick="setTab('day')" title="The chart, the slots and the best muhurtha for one moment">Day</button><button id="tb-month" onclick="setTab('month')" title="The best muhurtha for every day of a month: share, print, calendar reminders">Month</button></span>
@@ -450,11 +486,11 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
       <ol class="howto" style="text-align:left;max-width:520px;margin:16px auto 0;font-size:12.5px;line-height:1.6;color:var(--ink-2)"><li><b>Place.</b> Start with the saved place above, or press <b>Cast chart</b> to search a city or paste a JHora chart.</li><li><b>What is it for?</b> Pick the Karyesh house: the area of life the work belongs to (for example 10 for career, 7 for partnership, 2 + 11 for money).</li><li><b>Month and hours.</b> Choose the month and the hours you can actually use, then press <b>Scan month</b>.</li><li><b>Read the calendar.</b> A &#9733; marks the best days, bold is the best time of a day, and the small number is the order to take the times.</li><li><b>Personalize (optional).</b> Add the person&rsquo;s birth chart and name, so the times suit them and the files carry their name.</li><li><b>Share.</b> Copy a day for WhatsApp, or export a picture, a PDF or calendar reminders.</li></ol></div>
     <div id="mv-body">
             <div id="mv-kbar"></div>
-      <div class="calctl"><label>Month <input type="month" id="cal-m"></label>
+      <div class="calctl" id="cal-runrow"><label>Month <input type="month" id="cal-m"></label>
         <label>Usable times <select id="cal-t0"></select> to <select id="cal-t1"></select></label>
         <label>Slots per day <select id="cal-k"><option>2</option><option selected>3</option><option>4</option></select></label>
         <label title="Marks the strongest days of the month with their rank (#1, #2 \u2026) so you can pick quickly. It does not change any time.">Highlight best days <select id="cal-n"><option value="0">None</option><option value="3">Top 3</option><option value="5" selected>Top 5</option><option value="10">Top 10</option></select></label><button class="btn primary" id="cal-go" onclick="calScan()" title="Find the best times for every day of the month">Scan month</button><span class="sp" id="cal-prog" role="status" aria-live="polite"></span><button class="btn sm" onclick="openPaste()" title="Cast a chart for another place: search a city, or enter latitude and longitude">&#x1F4CD; Change place</button><span id="mv-how"></span></div>
-            <div class="calctl"><b>For</b> <span id="cal-ppl"></span> <button class="btn sm" onclick="openNative()" title="Add a person's birth chart and name">&#x1F464; + Add person</button> <span id="cal-seg"></span> <span id="cal-pers"></span></div>
+            <div class="calctl" id="cal-forrow"><b>For</b> <span id="cal-ppl"></span> <button class="btn sm" onclick="openNative()" title="Add a person's birth chart and name">&#x1F464; + Add person</button> <span id="cal-seg"></span> <span id="cal-pers"></span></div>
       <details class="gd adv" id="mv-adv"><summary>Note for your client</summary><div class="advb"><div><span id="adv-ib2"></span><textarea id="cal-note" rows="2" onchange="calNoteSave()"></textarea><div class="calctl"><button class="btn sm" onclick="calNoteReset()">Reset note</button></div></div></div></details>
       
       <div id="cal-stale" class="stale-note" style="display:none"></div>
@@ -669,6 +705,19 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
     <div id="bh-grid" class="bh-grid"></div>
     <div class="bh-foot"><b>Click any pill</b> to load its house(s) straight into the Karyesh. The small numbers show which: more than one means a slot must pass for all of them. Mappings are practical starting points from traditional signification; adjust to your own school.</div>
   </div></div></div>
+<div class="overlay" id="guide"><div class="modal" style="max-width:600px">
+  <div class="mhd"><h2 style="font-size:16px">How to use KaryaGati, and why</h2><button class="x" onclick="closeModal()">&#x2715;</button></div>
+  <div class="mbd" style="font-size:13px;color:var(--ink-2);line-height:1.6">
+    <p><b style="color:var(--ink)">Why.</b> A Pra&#347;na asks at a given moment, &ldquo;will it happen?&rdquo; A muh&#363;rta turns that around: it looks for the moment when the answer is yes.</p>
+    <p style="margin-top:10px"><b style="color:var(--ink)">Choose a time</b><br>1. Press <b>Now</b> or <b>Cast chart</b> to set the place.<br>2. Pick the <b>Karyesh</b>: the house that stands for your work.<br>3. <b>Month</b> tab: press <b>Scan month</b> and choose a starred day.<br>4. <b>Day</b> tab: take the first time listed; the others are backups.</p>
+    <p style="margin-top:10px"><b style="color:var(--ink)">Three questions, asked of every time</b><br><b>1-K</b> &mdash; Can I do this? If it fails, change the plan or leave it.<br><b>9-K</b> &mdash; Am I aligned? If it fails, expect delay.<br><b>11-K</b> &mdash; Will it come to me in the end? If it fails, you can move the work forward, but the result is not assured.</p>
+    <p style="margin-top:6px"><b style="color:#15803d">F</b> all three pass &middot; <b style="color:#1d4ed8">N</b> 11-K fails &middot; <b style="color:#b45309">D</b> 9-K fails, or the Karyesh lord is weak &middot; <b style="color:#b91c1c">!</b> 1-K fails.</p>
+    <p style="margin-top:10px"><b style="color:var(--ink)">Personalize (optional)</b><br>Add a birth chart and two more checks apply: the rising sign should not be 6th, 8th or 12th from your birth sign, and the Karyesh lord as it sits in your birth chart should not be 6th, 8th or 12th from a lagna worked out from your birth sign and the day&rsquo;s sky. A time stays listed with ticks unless you choose to hide it.</p>
+    <p style="margin-top:10px"><b style="color:var(--ink)">The same rules for a Pra&#347;na</b><br>At the moment the question is asked, press <b>Now</b>, pick the Karyesh and open <b>Day &rarr; Analysis</b>. In the middle of the D1 chart, read the 1-K, 9-K and 11-K dots: green passes, red fails. If the answer is &ldquo;no&rdquo; or &ldquo;delay&rdquo;, use the Month tab to find a better time to act.</p>
+    <p style="margin-top:10px"><b style="color:var(--ink)">Keep in mind</b><br>A strong lagna does not promise a clean Karyesh lord; look at it in the chart. These are classical and research rules, not proven ones. Never delay urgent or medical work for a muh&#363;rta.</p>
+  </div>
+</div></div>
+
 <div class="overlay" id="help"><div class="modal">
   <div class="mhd"><h2 style="font-size:16px">KaryaGati &middot; Yugma Pra&#347;na</h2><button class="x" onclick="closeModal()">&#x2715;</button></div>
   <div class="mbd" style="font-size:13px;color:var(--ink-2);line-height:1.6">
