@@ -454,6 +454,7 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
 .mvf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;text-align:left;max-width:460px;margin:0 auto;padding:14px 16px;border:1px solid #d1d5db;border-radius:12px}
 .mvf label{font-weight:600;font-size:13px}.mvf label small{display:block;color:#8d95a5;font-weight:500}.mvf select,.mvf input{font:inherit;padding:5px 8px;border:1px solid #cbd0da;border-radius:8px;min-width:0;max-width:100%}
 .mvf-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mvf-r input{width:140px}.mvf-go{grid-column:1/-1;padding:10px;font-size:15px;text-align:center;justify-content:center}
+.apsw{align-self:flex-end}.apsw button{padding:5px 14px;font-weight:600}.apsw button.on{background:var(--blue);color:#fff}
 </style>
 </head>
 <body>
@@ -2904,13 +2905,14 @@ function natBirthHtml(){const sg=ZODIAC.map((z,i)=>`<option value="${i}">${z.n}<
     <label>Name <input id="nb-name" style="flex:1" placeholder="Optional"></label>
     <textarea class="in" id="nb-raw" rows="4" placeholder="Paste this person's JHora planet lines here (Lagna, Sun \u2026 Ketu with longitudes)"></textarea>
     <div class="muted" style="font-size:11.5px">Or cast it from the birth details:</div>
-    <div class="nowrow"><label>Birth date<input id="nb-d" type="date"></label><label>Birth time<input id="nb-t" style="width:110px" placeholder="HH:MM" title="HH:MM, or HH:MM:SS if you know the seconds" autocomplete="off"></label><label>AM / PM<select id="nb-ap"><option value="">choose</option><option>AM</option><option>PM</option></select></label></div>
+    <div class="nowrow"><label>Birth date<input id="nb-d" type="date"></label><label>Birth time<input id="nb-t" style="width:110px" placeholder="HH:MM" title="HH:MM, or HH:MM:SS if you know the seconds" autocomplete="off"></label><input type="hidden" id="nb-ap"><span class="seg apsw" role="group" aria-label="AM or PM"><button type="button" aria-pressed="false" onclick="natAp(this)">AM</button><button type="button" aria-pressed="false" onclick="natAp(this)">PM</button></span></div>
     <div class="nowrow"><label style="flex:1">Birth place<input id="nb-q" placeholder="City or town" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();natFind();}"></label><button type="button" class="btn sm" style="align-self:flex-end" onclick="natFind()">Find</button></div>
     <div id="nb-res" style="max-height:130px;overflow:auto"></div>
     <div class="nowrow"><label>Lat<input id="nb-la" style="width:90px" placeholder="17.385" oninput="natManual()"></label><label>Lon<input id="nb-lo" style="width:90px" placeholder="78.4867" oninput="natManual()"></label><label>Time zone<input id="nb-z" style="width:80px" placeholder="5:30" oninput="natManual()"></label></div>
     <div class="muted" style="font-size:11px">Pick the place with Find to fill these three. Or type them: N and E positive, S and W negative.</div>
     <label>Or only the lagna sign (Test 1 only) <select id="nb-asc"><option value="">choose&hellip;</option>${sg}</select></label>
     <div><button class="btn primary sm" onclick="natAdd()">+ Add person</button></div></div>`;}
+function natAp(b){document.getElementById('nb-ap').value=b.textContent;for(const x of b.parentNode.children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);}}
 let natPlace=null;   // the city picked from the list; typing coordinates by hand replaces it
 async function natFind(){const el=document.getElementById('nb-q'),box=document.getElementById('nb-res'),q=el.value.trim();if(q.length<2){box.innerHTML='<span class="muted">Type at least two letters.</span>';return;}box.innerHTML='<span class="muted">Searching&hellip;</span>';natPlace=null;
   const{res,note}=await geoFind(q);window._ngeo=res;box.innerHTML=(note?'<span class="muted">'+note+'</span>':'')+(res.length?res.map((r,i)=>'<button type="button" class="geo-i" onclick="natPick('+i+')"><b>'+calEsc(r.n)+'</b> <span class="muted">'+calEsc(r.c)+' &middot; '+calEsc(r.z||'')+'</span></button>').join(''):'<span class="muted">No match. Type latitude, longitude and time zone below.</span>');}
