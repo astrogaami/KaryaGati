@@ -438,6 +438,17 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
 #cal-grid .cg .c .sl.sx .tx{font-size:11px}
 #cal-grid .cg .c .sl.sx.nt .tx{font-size:10.5px;letter-spacing:-.1px}
 }
+
+.ed{border-bottom:1px dotted transparent;border-radius:3px}.ed:hover{border-bottom-color:#8d95a5;cursor:text}.ed[contenteditable="true"]{outline:2px solid var(--blue);background:#fff;padding:0 3px}
+.urgn{color:#b91c1c}#kg-urg #urg1.on{background:#b45309;color:#fff}
+.scd{min-width:300px}.scd-t{font-size:14px;font-weight:700}.scd-v{font-weight:700;margin:1px 0}.scd-v.v1{color:#0b6b4a}.scd-v.v2{color:#1d4e9e}.scd-v.v3,.scd-v.v4{color:#b91c1c}
+.scd table{width:100%;border-collapse:collapse;margin:5px 0;font-size:11.5px}.scd th,.scd td{padding:3px 5px;border-top:1px solid #e5e7eb;text-align:left;white-space:nowrap;vertical-align:top}.scd th{font-weight:600}.scd th small{display:block;color:#8d95a5;font-weight:500}.scd td small{color:#6b7280;font-size:10px}
+.scd i{font-style:normal;font-weight:800}.scd i.y{color:#15803d}.scd i.x{color:#b91c1c}.scd-w{font-size:11px;color:#9a4a07}.scd-w.ok{color:#15803d}
+/* strongest lagna: one type scale */
+.head #chk{max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-block}
+.slx,.slx button{font-family:var(--sans);font-variant-numeric:tabular-nums}.slx{font-size:12px}
+.slx .note,.slx .nrtog,.slx .gate,.slx .seg button,.slx .pwhy,.slx .psub{font-size:11.5px}.slx .k,.slx .tbl th,.slx .gr,.slx .dg{font-size:10.5px}
+.slx .tbl,.slx .tbl td,.slx .tbl td.gl{font-size:12px}.slx .nsall td:nth-child(n+6){font-size:12px}.slx .pscore{font-size:20px}
 </style>
 </head>
 <body>
@@ -447,6 +458,8 @@ body.vm #monthv{display:block}body.vm #empty,body.vm #main,body.vm .dayonly{disp
   <div class="panch-in" id="panch-in"><span class="muted" style="font-size:12px">Load a chart to see the pa&ntilde;c&#257;&#7749;ga &amp; k&#257;lams.</span></div>
   <div class="actions">
     <span class="seg" id="tabs" role="group" aria-label="Tab"><button id="tb-day" class="on" onclick="setTab('day')" title="The chart, the slots and the best muhurtha for one moment">Day</button><button id="tb-month" onclick="setTab('month')" title="The best muhurtha for every day of a month: share, print, calendar reminders">Month</button></span>
+    <span class="seg" id="kg-urg" role="group" aria-label="Charts checked"><button id="urg0" class="on" onclick="setUrg(0)" title="Normal: D1, D9 and D60 must all pass">Full</button><button id="urg1" onclick="setUrg(1)" title="Urgent work: only D9 and D60 must pass. D1 is not checked, so more times appear">Urgent</button></span>
+    <button class="btn sm" id="kg-reset" onclick="resetAll()" title="Put every option back to its default and show today. People, place and your client note are kept">&#8634; Reset</button>
     <span class="chk an" id="chk" style="display:none"></span>
     <span class="seg" role="group" aria-label="View mode"><button id="md-rep" onclick="setUI('report')" title="Just the answer: the best muhurthas">Report</button><button id="md-an" onclick="setUI('analysis')" title="Charts, funnel and scoring">Analysis</button></span>
     <button class="btn sm an" title="Build your own funnel: pick the division and Classic / Cyclic for each of the three charts" onclick="openFunnel()">&#9881; Funnel</button>
@@ -1523,10 +1536,10 @@ function renderCombined(){const C=computeSlots(),{pieces,stage,sel,lead,order,sh
 /* ===== two modes: Report (the answer, few controls) and Analysis (everything) ===== */
 let kgUI='report',repSel=null,repMore={};   // every open starts in Report; Analysis lasts for the session only
 function uiClass(){document.body.classList.toggle('rep',kgUI==='report');
-  document.getElementById('md-rep').classList.toggle('on',kgUI==='report'&&TAB==='day');document.getElementById('md-an').classList.toggle('on',kgUI==='analysis'&&TAB==='day');
-  document.getElementById('hd-north').classList.toggle('on',NORTH);}
+  document.getElementById('md-rep').classList.toggle('on',kgUI==='report'||TAB==='month');document.getElementById('md-an').classList.toggle('on',kgUI==='analysis'&&TAB==='day');
+  document.getElementById('hd-north').classList.toggle('on',NORTH);urgSync();}
 uiClass();   // the opening screen, before any chart is loaded, is already in Report
-function setUI(v){if(TAB!=='day')setTab('day');kgUI=v;if(v==='report'&&!NH.on){NH.on=true;win={key:null};}draw();dispatchEvent(new Event('resize'));}   // an open remedy panel re-fits the new view
+function setUI(v){if(TAB!=='day')setTab('day');kgUI=v;ensureToday();if(v==='report'&&!NH.on){NH.on=true;win={key:null};}draw();dispatchEvent(new Event('resize'));}   // an open remedy panel re-fits the new view
 function repDate(v){const m=v.split('-').map(Number);if(m.length<3||m.some(isNaN))return;moment={...moment,y:m[0],mo:m[1],d:m[2]};normMoment();draw();}
 function repPick(st){repSel=st;draw();}
 function repK(k){const has=kgKs.includes(k);if(has&&kgKs.length===1)return;kgKs=has?kgKs.filter(x=>x!==k):kgKs.concat(k).sort((a,b)=>a-b);kgMulti=kgKs.length>1;kgKaryesh=kgKs[0];win={key:null};repSel=null;draw();}
@@ -1544,7 +1557,7 @@ function subscribes(p){const why=p.grade!==3?'':p.n9?' (9K is not aligned)':' (t
   return (p.soft?'a doubtful time, with 1K in 2-12; ':'the work happens; ')+(p.grade===3?'expect delays'+why:'it moves on time')+'; '
     +(p.fin?'it carries through to completion.':'it moves the needle but does not finish it.');}
 function renderReport(){const C=computeSlots(),{pieces,order,sel,expanded}=C,ps=order.map(i=>pieces[i]);
-  const head=`<div class="rp-for">${WD[new Date(moment.y,moment.mo-1,moment.d).getDay()]} ${moment.d} ${MON[moment.mo-1]} ${moment.y} &middot; for ${repHouse()}${meta.place?' &middot; '+meta.place.split(',')[0]:''}&middot; ${natSeg()}${natOn()?' <span class="nok">'+(calWho()?calEsc(calWho())+' &middot; ':'')+(NAT.ppl.length>1?NAT.ppl.length+' birth charts':'birth lagna '+ZODIAC[natAsc()].n)+(natHid?', '+natHid+' time'+(natHid>1?'s':'')+' hidden':'')+'</span>':''}</div>`;
+  const head=`<div class="rp-for">${WD[new Date(moment.y,moment.mo-1,moment.d).getDay()]} ${moment.d} ${MON[moment.mo-1]} ${moment.y} &middot; for ${ed('p'+kgKs.join('-'),lbl('p'+kgKs.join('-'),repHouse()),repHouse())}${isUrg()?' &middot; <b class="urgn">urgent: D9+D60, D1 not checked</b>':''}${meta.place?' &middot; '+meta.place.split(',')[0]:''}&middot; ${natSeg()}${natOn()?' <span class="nok">'+(calWho()?calEsc(calWho())+' &middot; ':'')+(NAT.ppl.length>1?NAT.ppl.length+' birth charts':'birth lagna '+ZODIAC[natAsc()].n)+(natHid?', '+natHid+' time'+(natHid>1?'s':'')+' hidden':'')+'</span>':''}</div>`;
   if(!ps.length)return `<div class="rp">${head}<div class="rp-card none"><b>No suitable muhurtha on this day.</b><div>Every time either fails 1K or has a lagna the table rejects. Try another day.</div><button class="btn primary" onclick="bump('d',1)">Next day &#8250;</button></div></div>`;
   const p=ps.find(q=>q.st===repSel)||ps[0],KAL={Ra:'R&#257;hu k&#257;lam',Ya:'Yamaganda',GL:'Gulika'};
   const when=q=>safeTxt(q.a0,q.a1),lag=q=>ZODIAC[q.L].n,warn=q=>q.bad.map(b=>KAL[b]).join(', ');
@@ -1579,6 +1592,7 @@ function renderRepCharts(){const box=document.getElementById('rp-charts');if(!bo
   box.querySelectorAll('.center').forEach(c=>{c.removeAttribute('data-d');c.style.cursor='default';});
   pinLag=keepPin;buildPOS();buildGrades();}
 function draw(){
+  urgSync();
   CHIPS=[];uiClass();if(TAB==='month')setTimeout(calEnter,0);
   document.getElementById('empty').style.display=moment?'none':'';
   document.getElementById('main').style.display=moment?'':'none';
@@ -1955,7 +1969,7 @@ function bindTips(){document.querySelectorAll('#report tbody tr').forEach(tr=>{
   const upd=e=>{const c=e.target.closest&&e.target.closest('.sl'),key=c?'c'+c.dataset.c:'r';if(key!==tipKey){tipKey=key;tip.innerHTML=c?chipTip(CHIPS[+c.dataset.c]):rowTip(tr);}tip.style.display='block';moveTip(e);};
   tr.addEventListener('mouseenter',e=>{tipKey=null;upd(e);});tr.addEventListener('mousemove',upd);tr.addEventListener('mouseleave',()=>{tip.style.display='none';tipKey=null;});});}
 function led(k,v,n){const cls=n>0?'pos':n<0?'neg':'';return `<div class="k">${k}</div><div class="v">${v}</div><div class="n ${cls}">${n>0?'+':''}${n}</div>`;}
-function chipTip(o){if(!o)return '';const sg=n=>n>0?'+'+n:''+n;let h='';
+function chipTip(o){if(!o)return '';if(o.kind==='slot')return slotCard(o);const sg=n=>n>0?'+'+n:''+n;let h='';
   h+=`<div class="th">&#x1F44C; ${rng(o.st,o.e)} &middot; ${fmtDur((o.e-o.st)/60000)}${o.hrk?' &middot; hero #'+o.hrk:''}</div>`;
   if(o.act)h+=`<div class="sub">Act inside <b>${safeTxt(o.a0,o.a1)}</b> (15 s trimmed each side, rounded inward to the minute)${o.tight?' &mdash; <b>tight</b>, under 1 clear minute':' &mdash; '+fmtSec(o.a1-o.a0)+' clear'}</div>`;
   if(o.kind==='slot'){h+=`<div class="led">`;
@@ -2823,7 +2837,7 @@ let CAL=null;
 const calPad=x=>String(x).padStart(2,'0');
 var TAB='day';
 function setTab(t){TAB=t;document.body.classList.toggle('vm',t==='month');document.getElementById('tb-day').classList.toggle('on',t==='day');document.getElementById('tb-month').classList.toggle('on',t==='month');
-  uiClass();if(t==='month')calEnter();else dispatchEvent(new Event('resize'));}
+  uiClass();if(t==='day')ensureToday();if(t==='month')calEnter();else dispatchEvent(new Event('resize'));}
 const openCal=()=>setTab('month');
 const tzTxt=tz=>{const a=Math.abs(tz);return 'UTC'+(tz<0?'\u2212':'+')+(a%1?Math.floor(a)+':'+calPad(Math.round(a%1*60)):a);};
 /* ===== optional native tests: (1) muhurtha lagna not 6-8-12 from the native's birth lagna; (2) Karyesh lord not 6-8-12 from the Gopada lagna (GL) of the transit Su / Ma, on every tab ===== */
@@ -3006,14 +3020,16 @@ async function calScan(){if(!moment){alert('Load a chart first.');return;}if(doc
   finally{natSkip=false;moment=sv.moment;pinLag=sv.pin;win={key:null};kal.key=null;btn.disabled=false;btn.textContent=btxt;}
   calApply(days);
   const N=+document.getElementById('cal-n').value;   // the stars and the day order are made in calStars()
-  CAL={Y,M,days,place:meta.place||'',tz:meta.tz,label:repHouse(),ks:kgKs.join('-'),nstar:N,sig:sig0};pr.className='sp ok';pr.textContent='\u2713 Done in '+Math.round((Date.now()-t0)/1000)+' s';draw();calRender();document.getElementById('cal-out').style.display='';}
+  CAL={Y,M,days,place:meta.place||'',tz:meta.tz,label:lbl('p'+kgKs.join('-'),repHouse()),ks:kgKs.join('-'),nstar:N,sig:sig0};pr.className='sp ok';pr.textContent='\u2713 Done in '+Math.round((Date.now()-t0)/1000)+' s';draw();calRender();document.getElementById('cal-out').style.display='';}
 const kgDayCmp=(a,b)=>{const p=a.top[0],q=b.top[0];return (q.stars.n-p.stars.n)||(p.ch-q.ch)||(q.hero-p.hero)||(q.pc.net-p.pc.net)||(p.bad.length-q.bad.length)||(a.d-b.d);};   // stars, Finisher first, lagna strength, planet conditions, clear of kalams, earlier
 function calStars(){const N=+document.getElementById('cal-n').value;if(!CAL)return;CAL.days.forEach(x=>{x.star=false;x.rank=0;});const good=CAL.days.filter(x=>x.top.length&&x.top[0].ch<=2).sort(kgDayCmp);good.forEach((x,i)=>{x.rank=i+1;x.star=i<N;});CAL.nstar=N;}
 function calRankHtml(pdf){const L=CAL.days.filter(x=>x.rank).sort((a,b)=>a.rank-b.rank).slice(0,10);if(!L.length)return '';
-  return '<div class="krk"><div class="krk-h"><b>Best days of the month, in order</b>'+(pdf?'':ib(kgRuleTxt()))+'</div>'+L.map(x=>{const t=x.top[0];return `<div class="krk-r${!pdf&&CAL.sel===x.d?' sel':''}"${pdf?'':` onclick="calSel(${x.d})"`}><b class="krk-n">#${x.rank}</b><span class="krk-d">${WD[x.wd].slice(0,3)} ${x.d} ${MON[CAL.M-1]}</span><span class="gs ${kgStarCls(t.stars.n)}" title="${calEsc(kgStarTip(t))}">${kgStarTxt(t.stars.n)}</span><span class="krk-t">${calEsc(t.txt).replace(/ (AM|PM)/g,'\u00a0$1')}${kgSwH(t)}</span><span class="krk-m">${chB(t.ch)} ${calNm(t)} \u00b7 ${ZODIAC[t.L].n} lagna${natOn()?' '+natTk(t):''}${t.bad.length?' <span class="bw">&#9888;</span>':''}</span></div>`;}).join('')+'</div>';}
+  return '<div class="krk"><div class="krk-h"><b>'+ed('rank',lbl('rank','Best days of the month, in order'),'Best days of the month, in order')+'</b>'+(pdf?'':ib(kgRuleTxt()))+'</div>'+L.map(x=>{const t=x.top[0];return `<div class="krk-r${!pdf&&CAL.sel===x.d?' sel':''}"${pdf?'':` onclick="calSel(${x.d})"`}><b class="krk-n">#${x.rank}</b><span class="krk-d">${WD[x.wd].slice(0,3)} ${x.d} ${MON[CAL.M-1]}</span><span class="gs ${kgStarCls(t.stars.n)}" title="${calEsc(kgStarTip(t))}">${kgStarTxt(t.stars.n)}</span><span class="krk-t">${calEsc(t.txt).replace(/ (AM|PM)/g,'\u00a0$1')}${kgSwH(t)}</span><span class="krk-m">${chB(t.ch)} ${calNm(t)} \u00b7 ${ZODIAC[t.L].n} lagna${natOn()?' '+natTk(t):''}${t.bad.length?' <span class="bw">&#9888;</span>':''}</span></div>`;}).join('')+'</div>';}
 const calTzTxt=()=>'UTC'+(CAL.tz<0?'\u2212':'+')+(Math.abs(CAL.tz)%1?Math.floor(Math.abs(CAL.tz))+':'+calPad(Math.round(Math.abs(CAL.tz)%1*60)):Math.abs(CAL.tz));
-const calTitle=()=>['January','February','March','April','May','June','July','August','September','October','November','December'][CAL.M-1]+' '+CAL.Y;
-const calHdr=()=>'Muhurtha calendar \u00b7 '+calTitle()+' \u00b7 for '+CAL.label+(calWho()?' \u00b7 '+calWho():'');
+const calTitle=()=>lbl('m'+CAL.Y+'-'+CAL.M,calTitle0());
+const calTitle0=()=>['January','February','March','April','May','June','July','August','September','October','November','December'][CAL.M-1]+' '+CAL.Y;
+const calHead=()=>lbl('head','Muhurtha calendar'),calLead=()=>lbl('lead','Muhurtha for'),calUrg=()=>isUrg()?' \u00b7 urgent: D9+D60':'';
+const calHdr=()=>calHead()+' \u00b7 '+calTitle()+' \u00b7 for '+CAL.label+calUrg()+(calWho()?' \u00b7 '+calWho():'');
 const calPlace=()=>(CAL.place?CAL.place.split(',').slice(0,2).join(',').trim()+' \u00b7 ':'')+'times in '+calTzTxt()+(natPers()?' \u00b7 '+natPers():'');
 const calNm=q=>q.ch<=3?PAIRN[q.ch]:'Last resort (2-12)';
 const calTip=q=>{const nm=v=>ZODIAC[v]?ZODIAC[v].n:'?',ks=Object.keys(q.sg||{}).map(Number).sort((a,b)=>a-b);
@@ -3057,7 +3073,7 @@ function calCell(x,pdf){const t=x.top[0];if(!t)return `<div class="c n"><div cla
    +x.chr.map((q,qi)=>`<div class="sl sx${natOn()?' nt':''}${calHi(q,x)?' b':''}${!pdf&&CAL.sel===x.d&&CAL.si===qi?' pk':''}"${pdf?'':` onclick="event.stopPropagation();calSel(${x.d},${qi})"`} title="${calEsc(calTip(q))}"><span class="c0">${chB(q.ch)}${calSup(q)}</span>${natOn()?(natTk(q)||'<span class="tk"></span>'):''}<span class="tx">${calEsc(q.txt).replace(/ (AM|PM)/g,'\u00a0$1').replace('\u2013','\u2013<wbr>')}${kgSwH(q)}${q.bad.length?'<span class="bw" title="Overlaps '+badTxt(q.bad)+'"> &#9888;</span>':''}</span></div>`).join('')+(t.ch>2?'<small class="bw">&#9888; '+(t.ch===3?'delays only':'last resort')+'</small>':'')+'</div>';}
 function calRender(){calStars();if(!CAL.days.some(x=>x.d===CAL.sel&&x.top.length)){const f=CAL.days.find(x=>x.star)||CAL.days.find(x=>x.top.length);CAL.sel=f?f.d:0;}
   const first=new Date(CAL.Y,CAL.M-1,1).getDay();let h='<div class="cg">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="h">${x}</div>`).join('')+'<div class="c e"></div>'.repeat(first)+CAL.days.map(x=>calCell(x)).join('')+'</div>';
-  document.getElementById('cal-grid').innerHTML=`<div class="mhead"><div class="rp-for"><b>${calHdr()}</b> \u00b7 ${calPlace()}${ib(calHelp())}</div><div class="bless-om"><span class="om" aria-hidden="true">&#x0950;</span><span class="mantra" lang="sa">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</span></div></div>`+h+calRankHtml()+'<div id="cal-day"></div>';calDay();}
+  document.getElementById('cal-grid').innerHTML=`<div class="mhead"><div class="rp-for"><b>${ed('head',calHead(),'Muhurtha calendar')} \u00b7 ${ed('m'+CAL.Y+'-'+CAL.M,calTitle(),calTitle0())} \u00b7 for ${ed('p'+CAL.ks,CAL.label,'')}${calUrg()}${calWho()?' \u00b7 '+calEsc(calWho()):''}</b> \u00b7 ${calPlace()}${ib(calHelp())}</div><div class="bless-om"><span class="om" aria-hidden="true">&#x0950;</span><span class="mantra" lang="sa">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</span></div></div>`+h+calRankHtml()+'<div id="cal-day"></div>';calDay();}
 function calRemedy(d,i){const x=CAL.days.find(v=>v.d===d),q=x&&x.chr[i];if(!q)return;CAL.sel=d;CAL.si=i;
   const ut=Math.round(q.a0!=null&&q.a1!=null?(q.a0+q.a1)/2:(q.s+q.e)/2);jumpTo(ut);
   const nm=document.getElementById('rm-name'),nt=document.getElementById('rm-note');if(nm)nm.value=calWho()||nm.value;if(nt)nt.value=CAL.label||nt.value;
@@ -3094,7 +3110,7 @@ function calImage1(){calStars();const SC=2,W=1200,pad=16,gp=4,cw=(W-2*pad-6*gp)/
   const lay=CAL.days.map(x=>{const t=x.top[0];if(!t)return {h:56,none:1};const sl=x.chr.map(q=>{const bd=!!calHi(q,x),ls=wrap(q,bd);return {q,bd,ls,h:Math.max(lh,ls.length*lh)+1};});return {sl,h:6+20+13+4+sl.reduce((n,o)=>n+o.h,0)+(t.ch>2?16:0)+6};});
   const rh=[];for(let r=0;r<rows;r++){let m=98;for(let k=0;k<7;k++){const i=r*7+k-first;if(i>=0&&i<lay.length)m=Math.max(m,lay[i].h);}rh.push(m);}
   const H=top+26+rh.reduce((n,v)=>n+v+gp,0)+78;c.width=W*SC;c.height=H*SC;g.scale(SC,SC);
-  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#0f3057';g.font='700 30px '+F;g.fillText(calTitle(),pad,46);g.font='500 17px '+F;g.fillStyle='#374151';{let f3=17;const mt='Muhurtha for '+CAL.label+(calWho()?' · '+calWho():'');g.font='500 '+f3+'px '+F;while(g.measureText(mt).width>W-2*pad-300&&f3>9){f3-=.5;g.font='500 '+f3+'px '+F;}g.fillText(mt,pad,74);}g.fillStyle='#6b7280';g.font='400 14px '+F;g.fillText(calPlace(),pad,98);{const gd=g.createLinearGradient(0,20,0,90),DV='"Noto Serif Devanagari","Nirmala UI","Kohinoor Devanagari","Tiro Devanagari Sanskrit",serif';gd.addColorStop(0,'#c99a1e');gd.addColorStop(1,'#8a6205');g.fillStyle=gd;g.textAlign='right';g.font='600 38px '+DV;g.fillText('ॐ',W-pad,50);g.font='600 18px '+DV;g.fillText('लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु',W-pad,80);g.textAlign='left';}
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#0f3057';g.font='700 30px '+F;g.fillText(calTitle(),pad,46);g.font='500 17px '+F;g.fillStyle='#374151';{let f3=17;const mt=calLead()+' '+CAL.label+calUrg()+(calWho()?' · '+calWho():'');g.font='500 '+f3+'px '+F;while(g.measureText(mt).width>W-2*pad-300&&f3>9){f3-=.5;g.font='500 '+f3+'px '+F;}g.fillText(mt,pad,74);}g.fillStyle='#6b7280';g.font='400 14px '+F;g.fillText(calPlace(),pad,98);{const gd=g.createLinearGradient(0,20,0,90),DV='"Noto Serif Devanagari","Nirmala UI","Kohinoor Devanagari","Tiro Devanagari Sanskrit",serif';gd.addColorStop(0,'#c99a1e');gd.addColorStop(1,'#8a6205');g.fillStyle=gd;g.textAlign='right';g.font='600 38px '+DV;g.fillText('ॐ',W-pad,50);g.font='600 18px '+DV;g.fillText('लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु',W-pad,80);g.textAlign='left';}
   g.textAlign='center';g.font='600 12px '+F;g.fillStyle='#6b7280';['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((n,i)=>g.fillText(n,pad+i*(cw+gp)+cw/2,top+16));
   const rr=(x,y,w,h,r)=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);};
   const rowY=[];{let y=top+26;for(let r=0;r<rows;r++){rowY.push(y);y+=rh[r]+gp;}}
@@ -3119,7 +3135,7 @@ function calPDF(){if(!calFresh())return;calStars();const first=new Date(CAL.Y,CA
   let grid='<div class="cg">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="h">${x}</div>`).join('')+'<div class="c e"></div>'.repeat(first);
   grid+=CAL.days.map(x=>calCell(x,true)).join('');grid+='</div>';
   const rows=CAL.days.map(x=>`<tr${x.star?' class="st"':''}><td>${x.star?'#'+x.rank+' ':''}${WD[x.wd].slice(0,3)} ${x.d} ${MON[CAL.M-1]}${x.top.length?' <span class="gs '+kgStarCls(x.top[0].stars.n)+'" style="display:inline">'+kgStarTxt(x.top[0].stars.n)+'</span>':''}</td>${x.top.length?'<td>'+x.chr.map(q=>`<div${calHi(q,x)?' class="bb"':''}>${calSup(q)} ${e(q.txt)}${kgSwH(q)}${q.nat&&natTkT(q)?' '+natTkT(q):''} <small>${calNm(q)} \u00b7 ${ZODIAC[q.L].n} lagna${q.bad.length?' \u00b7 \u26a0 '+badTxt(q.bad):''}</small>${calNX(q)?' <span class="nxt">\u00d7 birth chart</span>':''}</div>`).join('')+(()=>{const u=[...new Set(x.chr.filter(calNX).map(q=>String(natWhy(q)).replace(/^Birth-chart test:\s*/i,'')))];return u.length?'<div class="nx">Birth chart: '+u.map(e).join(' &middot; ')+'</div>':'';})()+'</td>':'<td class="mu">no muhurtha</td>'}</tr>`).join('');
-  const nmL=calNames(),secs=(nmL.length?nmL:['']).map(nm=>`<div class="msec"><div class="bless-om" style="margin:0 0 1mm"><span class="om" style="font-size:24pt">&#x0950;</span><span class="mantra" style="font-size:12pt">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</span></div><h1>${e(calTitle())}${nm?' &middot; '+e(nm):''}</h1><div class="sub">Muhurtha for ${e(CAL.label)}${nm?' &middot; '+e(nm):''} &middot; ${e(calPlace())}</div>${grid}
+  const nmL=calNames(),secs=(nmL.length?nmL:['']).map(nm=>`<div class="msec"><div class="bless-om" style="margin:0 0 1mm"><span class="om" style="font-size:24pt">&#x0950;</span><span class="mantra" style="font-size:12pt">लक्ष्मीनारायण कटाक्ष सिद्धिरस्तु</span></div><h1>${e(calTitle())}${nm?' &middot; '+e(nm):''}</h1><div class="sub">${e(calLead())} ${e(CAL.label+calUrg())}${nm?' &middot; '+e(nm):''} &middot; ${e(calPlace())}</div>${grid}
 <div class="pb"></div><div class="gblk">${calGuideHtml()}<div class="sub" style="margin-top:2mm">Each time is the safe window (a small buffer is kept off both ends). Colour of the date: green Finisher, blue Needle mover, red Delays only.</div></div>${calRankHtml(true)}<h1 style="font-size:15pt;margin-top:5mm">Day by day &middot; best time and backups</h1><table><thead><tr><th style="width:30mm">Day</th><th>Times (bold = best, the others are backups)</th></tr></thead><tbody>${rows}</tbody></table></div>`).join('<div class="pb"></div>');
   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');   // zero page margin hides browser headers/footers; spacing comes from the wrapper table
   const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';document.body.appendChild(f);const d=f.contentDocument;
@@ -3298,7 +3314,45 @@ function openPaste(){const r=document.getElementById('raw');r.value='';nowFill()
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal();}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 function run(){const raw=document.getElementById('raw').value;if(!parseRaw(raw)){alert('Could not read the header. Need Date, Time, Time Zone, Place (lat-lon) and Ayanamsa lines.');return;}moment={...meta.base,s:meta.baseS||0};RAW=raw;sessSave();placeCarry();win={key:null};kal={key:null};hsc={key:null};pinLag=null;verifyPaste(raw);closeModal();draw();}
+
+/* ===== urgent switch, reset, today, editable labels, hover card ===== */
+function isUrg(){return !kgSel[1]&&kgSel[9]&&kgSel[60];}
+function urgSync(){const a=document.getElementById('urg0'),b=document.getElementById('urg1');if(!a)return;a.classList.toggle('on',!!(kgSel[1]&&kgSel[9]&&kgSel[60]));b.classList.toggle('on',!!isUrg());}
+function setUrg(u){kgSel=u?{1:false,9:true,60:true}:{1:true,9:true,60:true};if(kgView!=='hood')kgView='combined';repSel=null;urgSync();if(!moment)return;const had=!!CAL;draw();if(TAB==='month'){calEnter();if(had)calScan();}}
+function ensureToday(){if(!moment){loadNow(false);return;}   /* nothing loaded, or a "Now" chart left open past midnight and not moved */
+  const b=meta.base,n=new Date(Date.now()+meta.tz*36e5);if(/^Now\b/.test(meta.name||'')&&moment.y===b.y&&moment.mo===b.mo&&moment.d===b.d&&(b.d!==n.getUTCDate()||b.mo!==n.getUTCMonth()+1))loadNow(false);}
+function resetAll(){try{['kg_north','kg_funnel','kg_lbl','kg_calprefs'].forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('kg_after',TAB+'|'+kgUI);}catch(e){}location.reload();}
+const LBL=(()=>{try{return JSON.parse(localStorage.getItem('kg_lbl')||'{}');}catch(e){return {};}})();
+function lbl(k,def){return LBL[k]||def;}
+const ed=(k,txt,def)=>'<span class="ed" data-ed="'+k+'" title="Double-click to change this text">'+calEsc(txt)+'</span>';
+function lblSave(k,v){if(v)LBL[k]=v;else delete LBL[k];try{localStorage.setItem('kg_lbl',JSON.stringify(LBL));}catch(e){}
+  if(CAL&&k==='p'+CAL.ks){const d=CAL.ks.split('-').map(n=>HOUSE_TXT[+n]).join(' + ');CAL.label=v||d;}
+  if(TAB==='month'){if(CAL)calRender();}else draw();}
+document.addEventListener('dblclick',e=>{const el=e.target.closest&&e.target.closest('.ed');if(!el||el.isContentEditable)return;const k=el.dataset.ed,old=el.textContent;let done=false;
+  el.contentEditable='true';el.focus();const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r);
+  const end=ok=>{if(done)return;done=true;el.contentEditable='false';const v=el.textContent.replace(/\s+/g,' ').trim();if(!ok||v===old){el.textContent=old;return;}lblSave(k,v);};
+  el.addEventListener('blur',()=>end(true),{once:true});el.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();end(true);}else if(ev.key==='Escape'){ev.preventDefault();end(false);}});});
+/* one muhurtha, answered in the order a person asks: what do I get, will it happen / on time / come to me, what to watch */
+function slotCard(o){const sel=selList(),KS=kgKs,rows=d=>KS.map(K=>epRows(o.ep,K,d)[o.sg[d]]),
+    yn=ok=>ok?'<i class="y">&#10003;</i>':'<i class="x">&#10007;</i>',
+    say=['','Work happens, on time, and completes','Moves the work forward, may not finish it','Expect delays','Last resort: choose another time if you can'][Math.min(o.ch,4)],
+    lag=ZODIAC[o.L].n,st=o.stars||kgStars(o);
+  const line=(q,sub,test,who)=>'<tr><th>'+q+'<small>'+sub+'</small></th>'+sel.map(d=>{const R=rows(d);return '<td>'+yn(R.every(test))+' <small>'+who(R[0])+'</small></td>';}).join('')+'</tr>';
+  const pair=(a,b)=>a===b?pl(a):pl(a)+'&ndash;'+pl(b);
+  const weak=sel.filter(d=>rows(d).some(r=>r.klWeak)),watch=[];
+  if(weak.length)watch.push('Karyesh lord sits 6/8/12 from its house in '+weak.map(d=>DN(d)).join(', '));
+  if(o.bad.length)watch.push('Overlaps '+badTxt(o.bad));
+  if(o.nat&&!o.nat.ok)watch.push(String(natWhy(o)));
+  if(o.tight)watch.push('Under one clear minute: be ready early');
+  if(isUrg())watch.push('Urgent mode: D1 is not checked');
+  return '<div class="scd"><div class="scd-t">'+safeTxt(o.a0,o.a1)+kgSwH(o)+' '+chB(o.ch)+' '+kgStarMini(o)+'</div>'
+    +'<div class="scd-v v'+Math.min(o.ch,4)+'">'+say+'</div><div class="sub">'+lag+' lagna &middot; '+fmtSec(o.a1-o.a0)+' to act &middot; strength '+o.hero+'/100'+(o.hora?' &middot; '+pl(o.hora)+' hora':'')+(o.good.includes('Ab')?' &middot; Abhijit':'')+'</div>'
+    +'<table><tr><th></th>'+sel.map(d=>'<td><b>'+DN(d)+'</b> <small>'+ZODIAC[o.sg[d]].s+(o.sgE[d]!==o.sg[d]?'&rarr;'+ZODIAC[o.sgE[d]].s:'')+'</small></td>').join('')+'</tr>'
+    +line('Can I do it?','1-K',r=>r.T1,r=>pair(r.LL,r.KL))+line('On time?','9-K',r=>r.T2,r=>pair(r.L9,r.KL))+line('Will it come to me?','11-K',r=>r.T3,r=>pair(r.L11,r.KL))+'</table>'
+    +'<div class="scd-w'+(watch.length?'':' ok')+'">'+(watch.length?'<b>Watch:</b> '+watch.join(' &middot; '):'Clear of R&#257;hu k&#257;lam, Yamaganda and Gulika; Karyesh lord not weak')+'</div></div>';}
+
 setTab('month');
+(function(){let a=null;try{a=sessionStorage.getItem('kg_after');sessionStorage.removeItem('kg_after');}catch(e){}if(!a)return;const p=a.split('|');loadNow(false);if(p[0]==='day'){setTab('day');setUI(p[1]);}else setTab('month');})();
 </script>
 
 <script>
