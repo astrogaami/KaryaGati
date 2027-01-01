@@ -2899,15 +2899,29 @@ function natParse(text){const t=text.replace(/[’‘ʼ′]/g,"'").replace(/[”
   while((m=re.exec(t))){if(pl[m[1]]!=null)continue;pl[m[1]]=ZODIAC.findIndex(z=>z.s===m[3])*30+(+m[2])+(+m[4])/60+(+m[5])/3600;}
   if(pl.Lagna==null||Object.keys(pl).length<8)return null;const nm=t.match(/^\s*Name:\s*(.+?)\s*$/mi),dt=t.match(/^\s*Date:\s*(.+)/mi);
   const asc=Math.floor(pl.Lagna/30)%12;delete pl.Lagna;return {asc,lagAbs:null,pl,name:nm?nm[1].trim():'',date:dt?dt[1].trim():''};}
-function natBirthHtml(){const P=(typeof meta.lat==='number')?{lat:meta.lat,lon:meta.lon,tz:meta.tz}:NOWP,sg=ZODIAC.map((z,i)=>`<option value="${i}">${z.n}</option>`).join('');
+function natBirthHtml(){const sg=ZODIAC.map((z,i)=>`<option value="${i}">${z.n}</option>`).join('');
   return `<div class="nat-f nat-add" style="margin-top:6px">
     <label>Name <input id="nb-name" style="flex:1" placeholder="Optional"></label>
     <textarea class="in" id="nb-raw" rows="4" placeholder="Paste this person's JHora planet lines here (Lagna, Sun \u2026 Ketu with longitudes)"></textarea>
     <div class="muted" style="font-size:11.5px">Or cast it from the birth details:</div>
-    <div class="nowrow"><label>Date<input id="nb-d" type="date"></label><label>Time<input id="nb-t" type="time" step="1" style="width:100px"></label><label>Lat<input id="nb-la" style="width:84px" value="${(+P.lat).toFixed(4)}"></label><label>Lon<input id="nb-lo" style="width:90px" value="${(+P.lon).toFixed(4)}"></label><label>TZ<input id="nb-z" style="width:60px" value="${P.tz}"></label></div>
-    <div class="muted" style="font-size:11px">Change Lat / Lon / TZ to the real birth place (N and E positive, S and W negative).</div>
+    <div class="nowrow"><label>Birth date<input id="nb-d" type="date"></label><label>Birth time<input id="nb-t" style="width:110px" placeholder="HH:MM" title="HH:MM, or HH:MM:SS if you know the seconds" autocomplete="off"></label><label>AM / PM<select id="nb-ap"><option value="">choose</option><option>AM</option><option>PM</option></select></label></div>
+    <div class="nowrow"><label style="flex:1">Birth place<input id="nb-q" placeholder="City or town" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();natFind();}"></label><button type="button" class="btn sm" style="align-self:flex-end" onclick="natFind()">Find</button></div>
+    <div id="nb-res" style="max-height:130px;overflow:auto"></div>
+    <div class="nowrow"><label>Lat<input id="nb-la" style="width:90px" placeholder="17.385" oninput="natManual()"></label><label>Lon<input id="nb-lo" style="width:90px" placeholder="78.4867" oninput="natManual()"></label><label>Time zone<input id="nb-z" style="width:80px" placeholder="5:30" oninput="natManual()"></label></div>
+    <div class="muted" style="font-size:11px">Pick the place with Find to fill these three. Or type them: N and E positive, S and W negative.</div>
     <label>Or only the lagna sign (Test 1 only) <select id="nb-asc"><option value="">choose&hellip;</option>${sg}</select></label>
     <div><button class="btn primary sm" onclick="natAdd()">+ Add person</button></div></div>`;}
+let natPlace=null;   // the city picked from the list; typing coordinates by hand replaces it
+async function natFind(){const el=document.getElementById('nb-q'),box=document.getElementById('nb-res'),q=el.value.trim();if(q.length<2){box.innerHTML='<span class="muted">Type at least two letters.</span>';return;}box.innerHTML='<span class="muted">Searching&hellip;</span>';natPlace=null;
+  const{res,note}=await geoFind(q);window._ngeo=res;box.innerHTML=(note?'<span class="muted">'+note+'</span>':'')+(res.length?res.map((r,i)=>'<button type="button" class="geo-i" onclick="natPick('+i+')"><b>'+calEsc(r.n)+'</b> <span class="muted">'+calEsc(r.c)+' &middot; '+calEsc(r.z||'')+'</span></button>').join(''):'<span class="muted">No match. Type latitude, longitude and time zone below.</span>');}
+function natPick(i){const r=window._ngeo[i],v=id=>document.getElementById(id);natPlace={name:r.n,iana:r.z};v('nb-q').value=r.n+(r.c?', '+r.c:'');v('nb-la').value=r.la;v('nb-lo').value=r.lo;v('nb-z').value='auto';v('nb-res').innerHTML='<span class="muted">Place set. Time zone follows the birth date.</span>';}
+function natManual(){const z=document.getElementById('nb-z');if(natPlace){natPlace=null;if(z.value==='auto')z.value='';document.getElementById('nb-res').innerHTML='';}}
+// "5:07", "05:07:30" with AM/PM, or a 24-hour time above 12; returns HH:MM:SS, or null if it cannot be read without guessing
+function natTime(t,ap){const m=String(t).trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);if(!m)return null;let h=+m[1];const mi=+m[2],se=+(m[3]||0);if(h>23||mi>59||se>59)return null;
+  if(h>=1&&h<=12){if(!ap)return null;h=h%12+(ap==='PM'?12:0);}else if(ap&&((h===0&&ap==='PM')||(h>12&&ap==='AM')))return null;
+  return [h,mi,se].map(n=>String(n).padStart(2,'0')).join(':');}
+function natZone(dv,tv,z){if(z!=='auto'||!natPlace||!natPlace.iana)return z;const d=dv.split('-').map(Number),t=tv.split(':').map(Number),local=Date.UTC(d[0],d[1]-1,d[2],t[0],t[1],t[2]);
+  let o=ianaOff(natPlace.iana,local);if(o==null)return '';o=ianaOff(natPlace.iana,local-o*36e5);const a=Math.round(Math.abs(o)*60);return (o<0?'-':'+')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');}
 function natCast(dv,tv,la,lo,tz){const d=dv.split('-').map(Number),t=tv.split(':').map(Number),lat=parseCoord(la,'N','S'),lon=parseCoord(lo,'E','W'),z=parseTzIn(tz);
   if(d.length<3||!d[0]||isNaN(lat)||isNaN(lon)||z==null||!tv)return null;const ut=Date.UTC(d[0],d[1]-1,d[2],t[0],t[1],t[2]||0)-z*3600000,old={lat:meta.lat,lon:meta.lon};let o;
   try{meta.lat=lat;meta.lon=lon;o=engine(ut);}finally{meta.lat=old.lat;meta.lon=old.lon;}
@@ -2916,7 +2930,10 @@ function natCast(dv,tv,la,lo,tz){const d=dv.split('-').map(Number),t=tv.split(':
 // null = nothing entered; false = entered but unreadable (alert shown); else the chart
 function natBirthTake(k){const raw=document.getElementById(k+'-raw');if(!raw)return null;const tx=raw.value.trim(),dv=document.getElementById(k+'-d').value;
   if(tx){const c=natParse(tx);if(!c){alert('Could not read the birth chart. Paste the JHora planet lines (Lagna, Sun … Ketu with their longitudes).');return false;}return c;}
-  if(dv){const c=natCast(dv,document.getElementById(k+'-t').value,document.getElementById(k+'-la').value,document.getElementById(k+'-lo').value,document.getElementById(k+'-z').value);if(!c){alert('Birth date, time, latitude, longitude and time zone are all needed.');return false;}return c;}
+  if(dv){const g=id=>document.getElementById(k+id).value,tv=natTime(g('-t'),g('-ap'));
+    if(!tv){alert('Give the birth time as HH:MM (seconds optional) and choose AM or PM.');return false;}
+    if(!g('-la').trim()||!g('-lo').trim()||!g('-z').trim()){alert('Give the birth place: type the city, press Find and pick it from the list.');return false;}
+    const c=natCast(dv,tv,g('-la'),g('-lo'),natZone(dv,tv,g('-z').trim()));if(!c){alert('Could not read the birth place. Check latitude, longitude and time zone.');return false;}return c;}
   return null;}
 function natListHtml(){const L=natPeople();return L.length?L.map((x,i)=>'<div class="gp-row"><span class="n">'+calEsc(x.name)+'</span><span class="muted">lagna '+ZODIAC[x.asc].n+(x.ch?'':' (sign only)')+'</span><button class="btn sm" onclick="natDel('+i+')">Remove</button></div>').join('')+(L.length>1?'<div><button class="btn sm" onclick="natDelAll()">Remove all</button></div>':''):'<div class="muted" style="font-size:12px">No one added yet. The times are the general muhurtha.</div>';}
 function natAfter(){natSync();if(!NAT.ppl.length)NAT.on=false;natSave();const h=document.getElementById('hd-nat');if(h)h.classList.toggle('primary',natOn());
@@ -3236,12 +3253,14 @@ function useSessionPlace(){if(!SESS)return;NOWP={place:SESS.place||'Chart place'
 function backToPaste(){if(!SESS||!SESS.raw)return;document.getElementById('raw').value=SESS.raw;run();}
 function pickCity(i){const r=window._geo[i];NOWP={place:r.n+(r.c?', '+r.c:''),lat:r.la,lon:r.lo,tz:0,iana:r.z,auto:true,_touched:1};
   document.getElementById('now-place').value=NOWP.place;document.getElementById('now-lat').value=r.la;document.getElementById('now-lon').value=r.lo;document.getElementById('now-res').innerHTML='';nowAutoTz();}
-async function geoSearch(){const q=nowVal('q').trim(),box=document.getElementById('now-res');if(q.length<2)return;box.innerHTML='<span class="muted">Searching&hellip;</span>';let res=null,note='';
+async function geoFind(q){let res=null,note='';
   try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);
     const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name='+encodeURIComponent(q),{signal:c.signal});clearTimeout(tm);
     const j=await r.json();res=(j.results||[]).map(x=>({n:x.name,c:[x.admin1,x.country].filter(Boolean).join(', '),la:+x.latitude.toFixed(4),lo:+x.longitude.toFixed(4),z:x.timezone}));}
   catch(e){note='Online search not reachable, showing the built-in list. ';}
   if(!res||!res.length){const ql=q.toLowerCase();res=CITIES.filter(c=>(c[0]+' '+c[1]).toLowerCase().includes(ql)).map(c=>({n:c[0],c:c[1],la:c[2],lo:c[3],z:c[4]}));}
+  return {res,note};}
+async function geoSearch(){const q=nowVal('q').trim(),box=document.getElementById('now-res');if(q.length<2)return;box.innerHTML='<span class="muted">Searching&hellip;</span>';const{res,note}=await geoFind(q);
   window._geo=res;box.innerHTML=(note?`<span class="muted">${note}</span>`:'')+(res.length?res.map((r,i)=>`<button class="geo-i" onclick="pickCity(${i})"><b>${r.n}</b> <span class="muted">${r.c} &middot; ${r.z}</span></button>`).join(''):'<span class="muted">No match. Type the coordinates below instead.</span>');}
 function nowRead(){const lat=parseCoord(nowVal('lat'),'N','S'),lon=parseCoord(nowVal('lon'),'E','W');let tz=parseTzIn(nowVal('tz'));
   if(tz===null&&NOWP.iana){tz=ianaOff(NOWP.iana,nowProbe());}
